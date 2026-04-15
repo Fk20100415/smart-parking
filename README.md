@@ -70,12 +70,24 @@ business logic is deferred:
 
 ## Deploy to Vercel
 
-1. Push to GitHub.
-2. Import the project on Vercel.
-3. Add env vars: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`.
-4. Build command defaults to `pnpm build` (runs `prisma generate`).
-5. Apply migrations: `pnpm prisma migrate deploy` (locally, pointed at prod
-   `DATABASE_URL`) — or wire it into a deploy hook.
+1. **Create a Supabase project** (supabase.com). From Project Settings →
+   Database, copy:
+   - **Transaction pooler** (port 6543) → `DATABASE_URL`
+   - **Direct** (port 5432) → `DIRECT_URL`
+2. **Import the repo** at [vercel.com/new](https://vercel.com/new).
+3. In the Vercel project → Settings → Environment Variables, add:
+   - `DATABASE_URL` — Supabase pooler URL
+   - `DIRECT_URL`  — Supabase direct URL
+   - `JWT_SECRET`  — output of `openssl rand -base64 32`
+4. Deploy. The build command (`prisma generate && prisma migrate deploy &&
+   next build`) auto-applies the initial migration on first deploy.
+5. After first deploy, seed once — locally with prod env vars:
+
+   ```bash
+   DATABASE_URL=... DIRECT_URL=... pnpm db:seed
+   ```
+
+   This creates P1–P100 and the default admin (`admin` / `admin123`).
 
 ## Project layout
 
