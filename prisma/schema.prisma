@@ -1,0 +1,113 @@
+// Smart Parking — Prisma schema
+// Database: Supabase (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  PROFESSOR
+  ADMIN
+}
+
+enum ReservationStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  TEN_MIN_WARNING
+  EXPIRED
+  CANCELLED
+}
+
+enum PenaltyReason {
+  NO_SHOW
+  OVERSTAY
+  ABUSE
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  universityId   String   @unique @map("university_id")
+  name           String
+  passwordHash   String   @map("password_hash")
+  role           Role     @default(STUDENT)
+  vehicleNumber  String?  @map("vehicle_number")
+  paymentStatus  Boolean  @default(false) @map("payment_status")
+  isBlocked      Boolean  @default(false) @map("is_blocked")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  reservations   Reservation[]
+  notifications  Notification[]
+  penalties      PenaltyLog[]
+
+  @@map("users")
+}
+
+model ParkingSpace {
+  id            String   @id // e.g. "P1".."P100"
+  locationZone  String   @map("location_zone")
+  isActive      Boolean  @default(true) @map("is_active")
+
+  reservations  Reservation[]
+
+  @@map("parking_spaces")
+}
+
+model Reservation {
+  id           Int                @id @default(autoincrement())
+  userId       Int                @map("user_id")
+  parkingId    String             @map("parking_id")
+  startTime    DateTime           @map("start_time")
+  endTime      DateTime           @map("end_time")
+  status       ReservationStatus  @default(ACTIVE)
+  isExtended   Boolean            @default(false) @map("is_extended")
+  noShowFlag   Boolean            @default(false) @map("no_show_flag")
+  createdAt    DateTime           @default(now()) @map("created_at")
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parking      ParkingSpace       @relation(fields: [parkingId], references: [id])
+  notifications Notification[]
+
+  @@index([parkingId, startTime, endTime])
+  @@index([userId, status])
+  @@map("reservations")
+}
+
+// --- Deferred feature tables (schema only, no business logic yet) ---
+
+model Notification {
+  id             Int              @id @default(autoincrement())
+  userId         Int              @map("user_id")
+  reservationId  Int              @map("reservation_id")
+  type           NotificationType
+  sentAt         DateTime         @default(now()) @map("sent_at")
+  isRead         Boolean          @default(false) @map("is_read")
+
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reservation    Reservation      @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model PenaltyLog {
+  id        Int            @id @default(autoincrement())
+  userId    Int            @map("user_id")
+  reason    PenaltyReason
+  count     Int            @default(1)
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("penalty_log")
+}
