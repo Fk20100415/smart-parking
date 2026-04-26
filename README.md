@@ -114,3 +114,4 @@ prisma/
 
 Register students/professors via `/register`. Admins toggle `paymentStatus`
 for students from the admin console before they can make reservations.
+    

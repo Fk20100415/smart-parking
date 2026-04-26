@@ -64,7 +64,7 @@ function LoginForm() {
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-slate-700">
-              University ID
+              student/staff ID
             </label>
             <input
               value={universityId}
